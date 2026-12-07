@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A simple blog">
+  <title data-i18n="title.index">blog</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▚</text></svg>">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="logo" data-i18n="brand">blog</a>
+      <nav>
+        <span class="muted" data-i18n="tagline">just a blog</span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main">
+    <section id="post-list" class="posts-grid" aria-live="polite"></section>
+    <div id="empty-state" class="empty-state" hidden>
+      <p data-i18n="empty.title">no posts yet</p>
+      <p class="muted" data-i18n="empty.text">the first post will appear here</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p data-i18n="footer" data-site-footer>html · css · js · no database</p>
+    </div>
+  </footer>
+
+  <!-- Full post -->
+  <div id="post-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-content" role="dialog" aria-modal="true">
+      <button class="modal-close" data-close data-i18n-title="lightbox.close" aria-label="Close">✕</button>
+      <div id="post-bg" class="post-bg"></div>
+      <article id="modal-article" class="post-full"></article>
+    </div>
+  </div>
+
+  <!-- Fullscreen photo -->
+  <div id="lightbox" class="lightbox" hidden>
+    <button class="lightbox-close" data-lightbox-close data-i18n-title="lightbox.close" title="Close" aria-label="Close">✕</button>
+    <img id="lightbox-img" alt="">
+  </div>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/storage.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

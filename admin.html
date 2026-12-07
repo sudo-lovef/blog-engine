@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Blog admin">
+  <title data-i18n="title.admin">admin</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▚</text></svg>">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="logo" data-i18n="brand">blog</a>
+      <nav>
+        <a href="/" class="btn btn-outline" data-i18n="admin.viewSite">view site</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main">
+    <!-- Sign in -->
+    <section id="login-screen" class="login-card card" hidden>
+      <div id="login-main">
+        <h1 data-i18n="login.title">sign in</h1>
+        <p class="muted" data-i18n="login.hint">Enter the admin password.</p>
+        <form id="login-form">
+          <label for="login-password" data-i18n="login.password">password</label>
+          <input type="password" id="login-password" required autocomplete="current-password">
+          <p id="login-error" class="error" hidden></p>
+          <button type="submit" class="btn btn-primary btn-block" data-i18n="login.submit">sign in</button>
+        </form>
+        <p class="login-help"><button type="button" class="link" id="forgot-btn" data-i18n="login.forgot">forgot password?</button></p>
+      </div>
+
+      <div id="recovery-panel" hidden>
+        <h1 data-i18n="login.recoveryTitle">password reset</h1>
+        <p class="muted" data-i18n="login.recoveryHint">Enter your saved recovery code and a new password. The code is replaced after use.</p>
+        <form id="recovery-form">
+          <label for="recovery-code" data-i18n="login.recoveryCode">recovery code</label>
+          <input id="recovery-code" required autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+          <label for="recovery-password" data-i18n="login.newPassword">new password (min. 8 characters)</label>
+          <input type="password" id="recovery-password" required minlength="8" autocomplete="new-password">
+          <label for="recovery-password2" data-i18n="admin.repeatPassword">repeat new password</label>
+          <input type="password" id="recovery-password2" required minlength="8" autocomplete="new-password">
+          <p id="recovery-error" class="error" hidden></p>
+          <button type="submit" class="btn btn-primary btn-block" data-i18n="login.reset">reset password</button>
+        </form>
+        <p class="login-help"><button type="button" class="link" id="recovery-back" data-i18n="login.back">back to sign in</button></p>
+      </div>
+
+      <div id="recovery-done" hidden>
+        <h1 data-i18n="login.recoveryDone">Password changed. Save the new recovery code:</h1>
+        <p><code id="new-recovery-code" class="admin-url"></code></p>
+        <button type="button" class="btn btn-primary btn-block" id="recovery-continue" data-i18n="login.continue">continue to admin</button>
+      </div>
+    </section>
+
+    <!-- Admin panel -->
+    <section id="admin-area" hidden>
+      <div class="admin-toolbar">
+        <h1 data-i18n="admin.title">admin</h1>
+        <div class="admin-toolbar__actions">
+          <button id="logout-btn" class="btn btn-outline btn-small" data-i18n="admin.logout">log out</button>
+        </div>
+      </div>
+
+      <div class="admin-layout">
+        <!-- Post form -->
+        <div class="card">
+          <h2 id="form-title"></h2>
+          <form id="post-form">
+            <label for="post-title" data-i18n="admin.titleLabel">title *</label>
+            <input type="text" id="post-title" required maxlength="200" data-i18n-ph="admin.titlePh" placeholder="Post title">
+
+            <label for="post-content" data-i18n="admin.contentLabel">post text *</label>
+            <div class="md-toolbar" id="md-toolbar">
+              <button type="button" class="md-btn" data-md="bold" data-i18n-title="admin.mdBold" aria-label="Bold"><strong>B</strong></button>
+              <button type="button" class="md-btn" data-md="italic" data-i18n-title="admin.mdItalic" aria-label="Italic"><em>I</em></button>
+              <button type="button" class="md-btn" data-md="underline" data-i18n-title="admin.mdUnderline" aria-label="Underline"><u>U</u></button>
+              <button type="button" class="md-btn" data-md="strike" data-i18n-title="admin.mdStrike" aria-label="Strikethrough"><s>S</s></button>
+              <button type="button" class="md-btn" data-md="code" data-i18n-title="admin.mdCode" aria-label="Code">&lt;/&gt;</button>
+              <button type="button" class="md-btn" data-md="link" data-i18n-title="admin.mdLink" aria-label="Link">↗</button>
+              <button type="button" class="md-btn" data-md="image" data-i18n-title="admin.mdImage" aria-label="Insert photo">▣</button>
+            </div>
+            <p class="hint muted" data-i18n="admin.mdHint">Select text, then use the buttons. Photos are inserted from the gallery.</p>
+            <textarea id="post-content" required rows="10" data-i18n-ph="admin.contentPh" placeholder="Post text"></textarea>
+            <div id="insert-picker" class="gallery-picker" hidden></div>
+
+            <label data-i18n="admin.image">image</label>
+            <div class="image-pick">
+              <button type="button" class="btn btn-outline btn-small" id="pick-image-btn" data-i18n="admin.fromGallery">choose from gallery</button>
+              <p class="hint muted" data-i18n="admin.galleryHint">Upload photos in the gallery, then select one here.</p>
+              <div class="image-preview" id="image-preview" hidden>
+                <img id="preview-img" alt="">
+                <button type="button" class="btn btn-danger btn-small" id="remove-image-btn" data-i18n="admin.removeImage">remove image</button>
+              </div>
+              <div id="gallery-picker" class="gallery-picker" hidden></div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="save-btn"></button>
+              <button type="button" class="btn btn-outline" id="cancel-edit-btn" data-i18n="admin.cancel" hidden>cancel</button>
+            </div>
+
+            <fieldset class="theme-box">
+              <legend data-i18n="admin.theme">post theme</legend>
+              <div class="theme-grid">
+                <div>
+                  <label for="post-bg" data-i18n="admin.bg">background color</label>
+                  <input type="color" id="post-bg" value="#ffffff">
+                </div>
+                <div>
+                  <label for="post-text" data-i18n="admin.text">text color</label>
+                  <input type="color" id="post-text" value="#111111">
+                </div>
+              </div>
+
+              <label data-i18n="admin.font">font</label>
+              <input type="hidden" id="post-font" value="ibm-plex-mono">
+              <div id="font-list" class="font-list"></div>
+
+              <label data-i18n="admin.anim">background animation</label>
+              <input type="hidden" id="post-anim" value="none">
+              <div id="anim-list" class="anim-list"></div>
+
+              <div class="theme-preview" id="theme-preview">
+                <div class="post-bg" id="theme-preview-bg"></div>
+                <div class="theme-preview__content" id="theme-preview-content">
+                  <strong data-i18n="admin.previewTitle">post preview</strong>
+                  <p data-i18n="admin.previewText">Sample text in the selected font.</p>
+                </div>
+              </div>
+            </fieldset>
+          </form>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="admin-side">
+          <div class="card">
+            <h2><span data-i18n="admin.posts">posts</span> (<span id="posts-count">0</span>)</h2>
+            <ul id="admin-posts" class="admin-posts"></ul>
+            <p id="admin-empty" class="muted" data-i18n="admin.noPosts" hidden></p>
+          </div>
+
+          <div class="card">
+            <h2 data-i18n="admin.gallery">gallery</h2>
+            <div class="image-drop" id="gallery-drop">
+              <input type="file" id="gallery-file" accept="image/*">
+              <div class="image-drop__hint">
+                <span data-i18n="admin.imageHint">Drop an image here or</span>
+                <button type="button" class="link" id="gallery-choose" data-i18n="admin.chooseFile">choose a file</button>
+              </div>
+            </div>
+            <label class="check">
+              <input type="checkbox" id="gallery-compress" checked>
+              <span data-i18n="admin.compress">compress image (JPEG, max 1280px)</span>
+            </label>
+            <div id="gallery" class="gallery"></div>
+            <p id="gallery-empty" class="muted" data-i18n="admin.noPhotos" hidden></p>
+          </div>
+
+          <div class="card">
+            <h2 data-i18n="admin.settings">settings</h2>
+            <form id="settings-form">
+              <label for="settings-name" data-i18n="admin.siteName">site name</label>
+              <input type="text" id="settings-name" maxlength="60" autocomplete="off" placeholder="blog">
+
+              <label for="settings-footer" data-i18n="admin.siteFooter">footer text</label>
+              <input type="text" id="settings-footer" maxlength="160" autocomplete="off" placeholder="html · css · js · no database">
+
+              <label data-i18n="admin.siteIcon">site icon</label>
+              <div class="image-pick">
+                <div class="icon-preview">
+                  <img id="settings-icon-preview" alt="" hidden>
+                  <span id="settings-icon-empty" class="muted" data-i18n="admin.noIcon">no icon</span>
+                </div>
+                <p class="hint muted" data-i18n="admin.iconHint">Upload a small PNG or JPG image. It becomes the browser tab icon.</p>
+                <div class="row">
+                  <button type="button" class="btn btn-outline btn-small" id="icon-choose" data-i18n="admin.chooseIcon">choose icon</button>
+                  <button type="button" class="btn btn-danger btn-small" id="icon-remove" data-i18n="admin.removeIcon">remove icon</button>
+                </div>
+                <input type="file" id="icon-file" accept="image/*">
+              </div>
+
+              <label for="settings-lang" data-i18n="admin.language">site language</label>
+              <select id="settings-lang">
+                <option value="en" data-i18n="lang.en">English</option>
+                <option value="ru" data-i18n="lang.ru">Русский</option>
+              </select>
+
+              <fieldset class="theme-box">
+                <legend data-i18n="admin.siteTheme">site theme</legend>
+                <div class="theme-grid">
+                  <div>
+                    <label for="site-theme-bg" data-i18n="admin.bg">background color</label>
+                    <input type="color" id="site-theme-bg" value="#ffffff">
+                  </div>
+                  <div>
+                    <label for="site-theme-text" data-i18n="admin.text">text color</label>
+                    <input type="color" id="site-theme-text" value="#111111">
+                  </div>
+                </div>
+
+                <label data-i18n="admin.font">font</label>
+                <input type="hidden" id="site-theme-font" value="ibm-plex-mono">
+                <div id="site-font-list" class="font-list"></div>
+
+                <label data-i18n="admin.anim">background animation</label>
+                <input type="hidden" id="site-theme-anim" value="none">
+                <div id="site-anim-list" class="anim-list"></div>
+
+                <div class="theme-preview" id="site-theme-preview">
+                  <div class="post-bg" id="site-theme-preview-bg"></div>
+                  <div class="theme-preview__content" id="site-theme-preview-content">
+                    <strong data-i18n="admin.sitePreview">site preview</strong>
+                    <p data-i18n="admin.previewText">Sample text in the selected font.</p>
+                  </div>
+                </div>
+              </fieldset>
+
+              <p id="settings-msg" class="error" hidden></p>
+              <button type="submit" class="btn btn-primary" data-i18n="admin.saveSettings">save settings</button>
+            </form>
+
+            <div class="settings-recovery">
+              <label data-i18n="admin.recovery">password recovery</label>
+              <p class="hint muted" data-i18n="admin.recoveryHint">A one-time code for password reset. Save it somewhere safe; it is shown only once.</p>
+              <button type="button" class="btn btn-outline btn-small" id="gen-recovery-btn" data-i18n="admin.genRecovery">generate recovery code</button>
+              <p id="recovery-output" class="hint" hidden><span data-i18n="admin.recoveryCode">new recovery code:</span> <code id="recovery-code-value"></code></p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 data-i18n="admin.password">change password</h2>
+            <form id="password-form">
+              <label for="old-password" data-i18n="admin.oldPassword">current password</label>
+              <input type="password" id="old-password" required autocomplete="current-password">
+              <label for="new-password" data-i18n="admin.newPassword">new password (min. 8 characters)</label>
+              <input type="password" id="new-password" required minlength="8" autocomplete="new-password">
+              <label for="new-password2" data-i18n="admin.repeatPassword">repeat new password</label>
+              <input type="password" id="new-password2" required autocomplete="new-password">
+              <p id="password-msg" class="error" hidden></p>
+              <button type="submit" class="btn btn-primary" data-i18n="admin.changePassword">change password</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/storage.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
