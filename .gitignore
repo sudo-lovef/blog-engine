@@ -1,0 +1,6 @@
+# Секреты: хэши паролей и коды восстановления - не публикуем! 
+data/config.json 
+ 
+unsloth-tmp/ 
+*.log 
+node_modules/ 

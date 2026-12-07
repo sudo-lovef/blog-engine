@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Blog setup">
+  <title data-i18n="title.setup">blog setup</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▚</text></svg>">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="logo" data-i18n="brand">blog</a>
+      <span class="muted" data-i18n="setup.firstRun">first run</span>
+    </div>
+  </header>
+
+  <main class="container main">
+    <section class="card setup-card" id="setup-card" hidden>
+      <h1 data-i18n="setup.title">setup</h1>
+      <p class="muted" data-i18n="setup.hint">Choose a secret admin address and password. Save them: the address is required to sign in.</p>
+      <form id="setup-form">
+        <label for="slug" data-i18n="setup.slug">admin address</label>
+        <div class="row">
+          <input id="slug" required pattern="[a-z0-9][a-z0-9\-]{5,31}" placeholder="my-secret-page" autocomplete="off" spellcheck="false">
+          <button type="button" class="btn btn-outline" id="gen-slug" data-i18n="setup.generate">generate</button>
+        </div>
+        <p class="hint muted"><span data-i18n="setup.link">link:</span> <code id="slug-preview">/admin/…</code></p>
+
+        <label for="password" data-i18n="setup.password">password (min. 8 characters)</label>
+        <div class="row">
+          <input id="password" type="password" required minlength="8" autocomplete="new-password">
+          <button type="button" class="btn btn-outline" id="gen-pass" data-i18n="setup.generate">generate</button>
+        </div>
+        <label for="password2" data-i18n="setup.repeat">repeat password</label>
+        <input id="password2" type="password" required autocomplete="new-password">
+
+        <p id="setup-error" class="error" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="setup.create">create blog</button>
+      </form>
+    </section>
+
+    <section class="card setup-card" id="done-card" hidden>
+      <h1 id="done-title" data-i18n="setup.done">done</h1>
+      <p id="done-text" data-i18n="setup.doneText">The admin panel is available at:</p>
+      <p><a id="admin-link" class="admin-url" href="#"></a></p>
+      <p class="muted" id="done-hint" data-i18n="setup.doneHint">Save the link and password. The link is never published.</p>
+      <div id="recovery-box" hidden>
+        <p data-i18n="setup.recovery">recovery code (save it):</p>
+        <p><code id="setup-recovery" class="admin-url"></code></p>
+        <p class="muted" data-i18n="setup.recoveryHint">One-time code for password reset. It will not be shown again.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/setup.js"></script>
+</body>
+</html>
