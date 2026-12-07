@@ -1,5 +1,8 @@
 # blog
 
+<img width="1078" height="894" alt="Снимок экрана 2026-12-07 125331" src="https://github.com/user-attachments/assets/578b713d-2b5e-4f5d-bbb8-5b793b8583dd" />
+
+
 A simple blog built with HTML/CSS/JS + Node.js — no dependencies, no database. Posts, settings, and photos are stored as files alongside the site.
 
 ## Features
@@ -17,7 +20,8 @@ A simple blog built with HTML/CSS/JS + Node.js — no dependencies, no database.
 - English interface by default, Russian can be enabled in settings;
 - secret admin address, scrypt password hash, brute-force protection, password recovery via a one-time code.
 
-## Quick Start
+## Quick Start<img width="1084" height="803" alt="Снимок экрана 2026-12-07 125145" src="https://github.com/user-attachments/assets/bcccb163-52fd-4e80-951b-bfc2ccad24d3" />
+
 
 Requires Node.js 18 or newer.
 
@@ -44,6 +48,8 @@ On first run, `/setup` opens:
 2. Come up with a **password** (at least 8 characters) or click "generate".
 3. Save the **recovery code** — it is shown only once.
 4. Write down a link like `/admin/<address>` — it is not published anywhere.
+   
+![Uploading Снимок экрана 2026-12-07 125145.png…]()
 
 If the link is lost, the address is in `data/config.json` (the `slug` field). Do not delete `data/config.json` without a backup: losing it means losing access to the admin panel.
 
@@ -62,6 +68,9 @@ All actions are performed via the secret link `/admin/<address>`:
 - **Settings** — site title, footer text, favicon, language, whole-site theme.
 - **Password recovery** — generate a new one-time code.
 - **Change password** — current + new password.
+
+<img width="1055" height="1071" alt="Снимок экрана 2026-12-07 125310" src="https://github.com/user-attachments/assets/19940d8a-021c-4f0e-b0e5-a71222363f82" />
+
 
 ### Text Markup
 
