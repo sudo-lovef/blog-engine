@@ -1,5 +1,7 @@
 # blog
 
+<img width="1109" height="919" alt="Снимок экрана 2026-12-07 095939" src="https://github.com/user-attachments/assets/230267e0-8d64-40b1-8068-9e074ee2de3c" />
+
 A simple blog built with HTML/CSS/JS + Node.js — no dependencies, no database. Posts, settings, and photos are stored as files alongside the site.
 
 ## Features
@@ -16,6 +18,8 @@ A simple blog built with HTML/CSS/JS + Node.js — no dependencies, no database.
 - photos in a post open full-screen on click;
 - English interface by default, Russian can be enabled in settings;
 - secret admin address, scrypt password hash, brute-force protection, password recovery via a one-time code.
+  
+<img width="1157" height="1232" alt="Снимок экрана 2026-12-07 095951" src="https://github.com/user-attachments/assets/1018065b-6137-409f-9e09-ad8e95af1d6d" />
 
 ## Quick Start
 
@@ -44,6 +48,8 @@ On first run, `/setup` opens:
 2. Come up with a **password** (at least 8 characters) or click "generate".
 3. Save the **recovery code** — it is shown only once.
 4. Write down a link like `/admin/<address>` — it is not published anywhere.
+
+<img width="1096" height="893" alt="Снимок экрана 2026-12-07 095714" src="https://github.com/user-attachments/assets/9f9a3d9c-88e1-4a44-877c-ec91fc5fbfcc" />
 
 If the link is lost, the address is in `data/config.json` (the `slug` field). Do not delete `data/config.json` without a backup: losing it means losing access to the admin panel.
 
