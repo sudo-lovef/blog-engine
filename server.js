@@ -12,6 +12,14 @@ const CONFIG_FILE = path.join(DATA, 'config.json');
 const PORT = process.env.PORT || 3000;
 const MAX_BODY = 12 * 1024 * 1024;
 const SESSION_TTL = 24 * 60 * 60 * 1000;
+const MAX_GALLERY_FILES = 500;
+const MAX_GALLERY_BYTES = 500 * 1024 * 1024;
+
+// Get base URL from config or default
+function getBaseUrl(cfg) {
+  if (cfg && cfg.baseUrl) return cfg.baseUrl.replace(/\/$/, '');
+  return `http://localhost:${PORT}`;
+}
 const FONTS = ['ibm-plex-mono', 'inter', 'roboto', 'montserrat', 'playfair', 'space-grotesk', 'lora', 'oswald', 'merriweather', 'source-serif-4', 'dm-mono', 'courier-prime', 'archivo', 'bebas-neue', 'cormorant-garamond', 'jetbrains-mono'];
 const ANIMS = ['none', 'grid', 'dots', 'cursor'];
 
@@ -37,6 +45,35 @@ const recoverFails = new Map();
 const RECOVERY_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const UPLOAD_URL_RE = /^\/uploads\/[\w.-]+\.(?:jpe?g|png|webp|gif)$/i;
 const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+const CSRF_TTL = 10 * 60 * 1000;
+const csrfTokens = new Map();
+const makeCsrf = () => crypto.randomBytes(16).toString('hex');
+function csrfToken(sid) {
+  const token = makeCsrf();
+  csrfTokens.set(sid, { token, until: Date.now() + CSRF_TTL });
+  return token;
+}
+function verifyCsrf(sid, token) {
+  if (!sid || !token) return false;
+  const rec = csrfTokens.get(sid);
+  if (!rec || rec.until < Date.now()) { csrfTokens.delete(sid); return false; }
+  return rec.token === token;
+}
+function checkCsrf(req, res) {
+  const sid = cookies(req).sid;
+  const token = req.headers['x-csrf-token'] || cookies(req).csrf;
+  if (!verifyCsrf(sid, token)) {
+    send(res, 403, { error: 'CSRF token mismatch' });
+    return false;
+  }
+  return true;
+}
+function gcCsrf() {
+  const now = Date.now();
+  for (const [sid, rec] of csrfTokens) if (rec.until < now) csrfTokens.delete(sid);
+}
+setInterval(gcCsrf, CSRF_TTL);
 const makeRecovery = () => {
   const b = crypto.randomBytes(16);
   let s = '';
@@ -63,8 +100,13 @@ function isAuthed(req) {
 function startSession(req, res, send) {
   const sid = crypto.randomBytes(32).toString('hex');
   sessions.set(sid, Date.now() + SESSION_TTL);
+  const token = csrfToken(sid);
   const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `sid=${sid}; HttpOnly; Path=/api; SameSite=Strict; Max-Age=86400${secure}`);
+  res.setHeader('Set-Cookie', [
+    `sid=${sid}; HttpOnly; Path=/api; SameSite=Strict; Max-Age=86400${secure}`,
+    `csrf=${token}; HttpOnly; Path=/api; SameSite=Strict; Max-Age=600${secure}`,
+  ]);
+  res.setHeader('X-CSRF-Token', token);
 }
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -86,6 +128,20 @@ function send(res, status, data) {
 }
 const clean = s => typeof s === 'string' ? s.trim() : '';
 const HEX = /^#[0-9a-f]{6}$/i;
+
+function escapeXml(str) {
+  return String(str).replace(/[&<>"']/g, s => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
+  }[s]));
+}
+
+function stripHtml(str) {
+  return String(str)
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 function cleanTheme(t = {}) {
   t = t || {};
   return {
@@ -103,7 +159,24 @@ function siteData(cfg) {
     icon: cfg && UPLOAD_URL_RE.test(String(cfg.icon || '')) ? cfg.icon : '',
     theme: cleanTheme(cfg && cfg.theme),
     lang: cfg && cfg.lang === 'ru' ? 'ru' : 'en',
+    baseUrl: cfg && cfg.baseUrl ? cfg.baseUrl : '',
   };
+}
+const IMAGE_MAGIC = {
+  jpg: [0xff, 0xd8, 0xff],
+  png: [0x89, 0x50, 0x4e, 0x47],
+  webp: [0x52, 0x49, 0x46, 0x46],
+  gif: [0x47, 0x49, 0x46],
+};
+function isValidImage(buf, ext) {
+  const magic = IMAGE_MAGIC[ext];
+  if (!magic) return false;
+  if (buf.length < magic.length) return false;
+  for (let i = 0; i < magic.length; i++) if (buf[i] !== magic[i]) return false;
+  if (ext === 'webp' && buf.length >= 12) {
+    return buf.toString('ascii', 8, 12) === 'WEBP';
+  }
+  return true;
 }
 
 async function api(req, res, method, pathname) {
@@ -138,8 +211,15 @@ async function api(req, res, method, pathname) {
     return send(res, 201, { ok: true, adminUrl: '/admin/' + slug, recoveryCode });
   }
 
-  if (method === 'GET' && pathname === '/api/posts')
-    return send(res, 200, readJSON(POSTS_FILE, []));
+  if (method === 'GET' && pathname === '/api/posts') {
+    const qs = (req.url || '').split('?')[1] || '';
+    const params = new URLSearchParams(qs);
+    const limit = Math.min(Math.max(parseInt(params.get('limit') || '20', 10), 1), 100);
+    const offset = Math.max(parseInt(params.get('offset') || '0', 10), 0);
+    const all = readJSON(POSTS_FILE, []);
+    const page = all.slice(offset, offset + limit);
+    return send(res, 200, { posts: page, total: all.length, limit, offset });
+  }
 
   if (method === 'GET' && pathname === '/api/me')
     return send(res, 200, { auth: isAuthed(req) });
@@ -147,7 +227,7 @@ async function api(req, res, method, pathname) {
   if (method === 'POST' && pathname === '/api/login') {
     const cfg = getConfig();
     if (!cfg) return send(res, 403, { error: 'Блог ещё не настроен' });
-    const ip = req.socket.remoteAddress || '?';
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '?').split(',')[0].trim();
     const f = loginFails.get(ip);
     if (f && f.count >= 5 && f.until > Date.now())
       return send(res, 429, { error: 'Слишком много попыток. Попробуйте через 10 минут.' });
@@ -167,7 +247,7 @@ async function api(req, res, method, pathname) {
   if (method === 'POST' && pathname === '/api/recover') {
     const cfg = getConfig();
     if (!cfg) return send(res, 403, { error: 'Блог ещё не настроен' });
-    const ip = req.socket.remoteAddress || '?';
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '?').split(',')[0].trim();
     const f = recoverFails.get(ip);
     if (f && f.count >= 5 && f.until > Date.now())
       return send(res, 429, { error: 'Слишком много попыток. Попробуйте через 10 минут.' });
@@ -212,6 +292,8 @@ async function api(req, res, method, pathname) {
 
   if (!isAuthed(req)) return send(res, 401, { error: 'Требуется вход' });
 
+  if (method !== 'GET' && !checkCsrf(req, res)) return;
+
   if (method === 'POST' && pathname === '/api/settings') {
     const body = await readBody(req);
     const cfg = getConfig();
@@ -223,6 +305,10 @@ async function api(req, res, method, pathname) {
     if (body.tagline !== undefined) cfg.tagline = clean(body.tagline).slice(0, 160);
     if (body.footer !== undefined) cfg.footer = clean(body.footer).slice(0, 160);
     if (body.icon !== undefined) cfg.icon = UPLOAD_URL_RE.test(String(body.icon || '')) ? body.icon : '';
+    if (body.baseUrl !== undefined) {
+      const url = clean(body.baseUrl).replace(/\/$/, '').slice(0, 255);
+      try { new URL(url); cfg.baseUrl = url; } catch { }
+    }
     if (body.theme) cfg.theme = cleanTheme(body.theme);
     writeJSON(CONFIG_FILE, cfg);
     return send(res, 200, siteData(cfg));
@@ -246,6 +332,16 @@ async function api(req, res, method, pathname) {
     const buf = Buffer.from(m[2], 'base64');
     if (!buf.length) return send(res, 400, { error: 'Пустой файл' });
     if (buf.length > 8 * 1024 * 1024) return send(res, 413, { error: 'Файл больше 8 МБ' });
+    if (!isValidImage(buf, ext)) return send(res, 400, { error: 'Это не изображение' });
+    const existing = fs.readdirSync(UPLOADS).filter(f => /\.(jpe?g|png|webp|gif)$/i.test(f));
+    let totalBytes = 0;
+    for (const f of existing) {
+      try { totalBytes += fs.statSync(path.join(UPLOADS, f)).size; } catch {}
+    }
+    if (existing.length >= MAX_GALLERY_FILES)
+      return send(res, 413, { error: 'Галерея переполнена (лимит файлов)' });
+    if (totalBytes + buf.length > MAX_GALLERY_BYTES)
+      return send(res, 413, { error: 'Галерея переполнена (лимит размера)' });
     const name = `${crypto.randomUUID()}.${ext}`;
     fs.writeFileSync(path.join(UPLOADS, name), buf);
     return send(res, 201, {
@@ -267,7 +363,16 @@ async function api(req, res, method, pathname) {
 
   const gm = pathname.match(/^\/api\/gallery\/([\w-]+\.(?:jpe?g|png|webp|gif))$/i);
   if (method === 'DELETE' && gm) {
-    try { fs.unlinkSync(path.join(UPLOADS, gm[1])); } catch {}
+    const fileName = gm[1];
+    const fileUrl = `/uploads/${fileName}`;
+    const cfg = getConfig();
+    const posts = readJSON(POSTS_FILE, []);
+    const usedInPost = posts.some(p => p.image === fileUrl);
+    const usedAsIcon = cfg && cfg.icon === fileUrl;
+    if (usedInPost || usedAsIcon) {
+      return send(res, 400, { error: 'Нельзя удалить фото: оно используется в посте или как значок сайта' });
+    }
+    try { fs.unlinkSync(path.join(UPLOADS, fileName)); } catch {}
     return send(res, 200, { ok: true });
   }
 
@@ -356,9 +461,23 @@ function serveFile(res, rel) {
   res.end(data);
 }
 
-http.createServer(async (req, res) => {
+function logReq(req, status, ms) {
+  const ip = req.socket.remoteAddress || '-';
+  console.log(`${new Date().toISOString()} ${ip} ${req.method} ${req.url} ${status} ${ms}ms`);
+}
+
+const server = http.createServer(async (req, res) => {
+  req.setTimeout(30000, () => req.destroy());
+  const start = Date.now();
   const method = req.method;
   const pathname = decodeURIComponent((req.url || '/').split('?')[0]);
+  const originalEnd = res.end.bind(res);
+  res.end = function (chunk, encoding) {
+    const ms = Date.now() - start;
+    const status = res.statusCode || 200;
+    logReq(req, status, ms);
+    originalEnd(chunk, encoding);
+  };
 
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -386,6 +505,53 @@ http.createServer(async (req, res) => {
       return serveFile(res, 'admin.html');
     }
 
+    // Handle /post/:id - serve index.html for client-side routing
+    if (pathname.match(/^\/post\/[\w-]+$/)) {
+      return serveFile(res, 'index.html');
+    }
+
+    // Handle /rss.xml - serve RSS feed
+    if (pathname === '/rss.xml' || pathname === '/api/rss') {
+      const cfg = getConfig();
+      if (!cfg) { res.writeHead(404); return res.end('Not found'); }
+      const posts = readJSON(POSTS_FILE, []);
+      const baseUrl = getBaseUrl(cfg);
+      const siteName = cfg.name || 'Blog';
+      const siteTagline = cfg.tagline || '';
+      const lang = cfg.lang || 'en';
+
+      const rssItems = posts.map(post => {
+        const postUrl = `${baseUrl}/post/${post.id}`;
+        const pubDate = new Date(post.createdAt).toUTCString();
+        const description = stripHtml(post.content).slice(0, 500);
+        return `    <item>
+      <title><![CDATA[${escapeXml(post.title)}]]></title>
+      <link>${escapeXml(postUrl)}</link>
+      <guid isPermaLink="true">${escapeXml(postUrl)}</guid>
+      <pubDate>${pubDate}</pubDate>
+      <description><![CDATA[${description}]]></description>
+    </item>`;
+      }).join('\n');
+
+      const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title><![CDATA[${escapeXml(siteName)}]]></title>
+    <link>${escapeXml(baseUrl)}</link>
+    <description><![CDATA[${escapeXml(siteTagline)}]]></description>
+    <language>${lang}</language>
+    <atom:link href="${escapeXml(baseUrl)}/rss.xml" rel="self" type="application/rss+xml" />
+    ${rssItems}
+  </channel>
+</rss>`;
+
+      res.writeHead(200, {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=300',
+      });
+      return res.end(rss);
+    }
+
     let rel = pathname === '/' ? '/index.html' : pathname;
     const file = path.normalize(path.join(ROOT, rel));
     if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
@@ -409,3 +575,19 @@ http.createServer(async (req, res) => {
 }).listen(PORT, '0.0.0.0', () => {
   console.log(`Blog running on http://localhost:${PORT}`);
 });
+
+function shutdown() {
+  console.log('Shutting down...');
+  server.close(() => {
+    sessions.clear();
+    loginFails.clear();
+    recoverFails.clear();
+    csrfTokens.clear();
+    console.log('Server stopped.');
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 5000);
+}
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

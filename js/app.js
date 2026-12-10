@@ -9,6 +9,29 @@ const lightbox = document.getElementById('lightbox');
 const lightboxImg = document.getElementById('lightbox-img');
 
 let posts = [];
+let currentPostId = null;
+
+// Extract post ID from URL path (/post/:id)
+function getPostIdFromUrl() {
+  const match = location.pathname.match(/^\/post\/([\w-]+)$/);
+  return match ? match[1] : null;
+}
+
+// Update URL without page reload
+function updateUrl(postId) {
+  const url = postId ? `/post/${postId}` : '/';
+  history.replaceState({ postId }, '', url);
+}
+
+// Handle browser back/forward
+window.addEventListener('popstate', e => {
+  const postId = e.state?.postId ?? getPostIdFromUrl();
+  if (postId) {
+    openPost(postId, false); // false = don't update URL again
+  } else {
+    closeModal();
+  }
+});
 
 function themeOf(post) {
   const theme = { ...DEFAULT_THEME, ...(post.theme || {}) };
@@ -46,7 +69,7 @@ function render() {
   }).join('');
 }
 
-function openPost(id) {
+function openPost(id, updateUrlFlag = true) {
   const post = posts.find(p => p.id === id);
   if (!post) return;
 
@@ -67,12 +90,21 @@ function openPost(id) {
   modal.hidden = false;
   document.body.classList.add('no-scroll');
   modal.querySelector('.modal-close').focus();
+
+  currentPostId = id;
+  if (updateUrlFlag) {
+    updateUrl(id);
+    // Push state for back button support
+    history.pushState({ postId: id }, '', `/post/${id}`);
+  }
 }
 
 function closeModal() {
   closeLightbox();
   modal.hidden = true;
   document.body.classList.remove('no-scroll');
+  currentPostId = null;
+  updateUrl(null);
 }
 
 function openLightbox(src, alt) {
@@ -120,10 +152,17 @@ document.addEventListener('keydown', e => {
 (async () => {
   await loadLang();
   try {
-    posts = await BlogAPI.posts();
+    const data = await BlogAPI.posts();
+    posts = data.posts || data || [];
   } catch {
     posts = [];
   }
   loadFonts(posts.map(p => p.theme && p.theme.font).filter(Boolean));
   render();
+
+  // Handle deep linking: if URL is /post/:id, open that post
+  const initialPostId = getPostIdFromUrl();
+  if (initialPostId) {
+    openPost(initialPostId, false); // false = don't push state again
+  }
 })();

@@ -6,6 +6,7 @@
   <meta name="description" content="Blog admin">
   <title data-i18n="title.admin">admin</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▚</text></svg>">
+  <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/rss.xml">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -147,6 +148,7 @@
         <div class="admin-side">
           <div class="card">
             <h2><span data-i18n="admin.posts">posts</span> (<span id="posts-count">0</span>)</h2>
+            <input type="text" id="admin-post-search" data-i18n-ph="admin.searchPosts" placeholder="Search posts…" style="width:100%;padding:6px 8px;margin:8px 0;border:1px solid var(--line);border-radius:0;font:inherit;font-size:13px;">
             <ul id="admin-posts" class="admin-posts"></ul>
             <p id="admin-empty" class="muted" data-i18n="admin.noPosts" hidden></p>
           </div>
@@ -187,6 +189,9 @@
 
               <label for="settings-footer" data-i18n="admin.siteFooter">footer text</label>
               <input type="text" id="settings-footer" maxlength="160" autocomplete="off" placeholder="html · css · js · no database">
+
+              <label for="settings-baseurl" data-i18n="admin.siteBaseUrl">site base URL</label>
+              <input type="url" id="settings-baseurl" maxlength="255" autocomplete="off" data-i18n-ph="admin.siteBaseUrlPh" placeholder="https://example.com">
 
               <label data-i18n="admin.siteIcon">site icon</label>
               <div class="image-pick">

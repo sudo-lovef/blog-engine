@@ -47,6 +47,9 @@ code { font-family: inherit; background: var(--soft); padding: 1px 5px; }
 }
 .logo:hover { background: none; color: inherit; }
 .site-footer { padding: 22px 0; font-size: 12px; color: var(--muted); text-align: center; }
+.rss-link { margin-top: 8px; font-size: 11px; }
+.rss-link a { color: var(--muted); text-decoration: underline; }
+.rss-link a:hover { color: var(--fg); background: var(--soft); }
 
 /* buttons */
 .btn {

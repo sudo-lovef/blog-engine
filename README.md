@@ -1,186 +1,163 @@
-# blog
+# Simple Blog Engine
 
-<img width="1078" height="894" alt="Снимок экрана 2026-12-07 125331" src="https://github.com/user-attachments/assets/578b713d-2b5e-4f5d-bbb8-5b793b8583dd" />
+A lightweight blog built with plain HTML, CSS, JavaScript, and Node.js. No database, no dependencies, no build steps. Everything is stored as simple files.
 
+![Blog screenshot](https://github.com/user-attachments/assets/578b713d-2b5e-4f5d-bbb8-5b793b8583dd)
 
-A simple blog built with HTML/CSS/JS + Node.js — no dependencies, no database. Posts, settings, and photos are stored as files alongside the site.
+---
 
-## Features
+## What You Get
 
-- create, edit, and delete posts;
-- gallery: upload photos with optional in-browser compression (JPEG up to 1280px) or without compression (original up to 8 MB);
-- the photo for a post is selected from the gallery;
-- text formatting: **bold**, *italic*, underline, strikethrough, `code`, links;
-- insert photos from the gallery between text paragraphs;
-- a separate theme for each post: background color, text color, font (16 Google Fonts), background animation (`grid`, `dots`);
-- a separate theme for the whole site: same colors, font, and animation;
-- site settings: title, footer text, favicon, language;
-- the post card on the home page is tinted with its theme, and the photo preview gets a shade of the background color;
-- photos in a post open full-screen on click;
-- English interface by default, Russian can be enabled in settings;
-- secret admin address, scrypt password hash, brute-force protection, password recovery via a one-time code.
+- **Posts**: Create, edit, delete with rich text (bold, italic, underline, strikethrough, code, links)
+- **Per-post themes**: Each post can have its own colors, font (16 Google Fonts), and background animation
+- **Site-wide theme**: Set colors, font, and animation for the whole blog
+- **Photo gallery**: Upload images (auto-compressed to 1280px JPEG or original up to 8MB)
+- **Secure admin**: Secret URL + password, brute-force protection, one-time recovery codes
+- **RSS feed**: Automatic RSS 2.0 at `/rss.xml`
+- **Unique post URLs**: Each post gets a permanent link like `/post/abc-123`
+- **Two languages**: English (default) and Russian
+- **Zero dependencies**: Single `server.js` file runs everything
 
-## Quick Start
+---
 
-Requires Node.js 18 or newer.
+## Quick Start (Local)
+
+**Requires Node.js 18+**
 
 ```bash
+# Clone or download the project
+cd blog-engine-repo
+
+# Start the server
 node server.js
-# http://localhost:3000
+# Opens at http://localhost:3000
 ```
 
-You can change the port:
-
+**Change port if needed:**
 ```bash
+# Linux/macOS
 PORT=8080 node server.js
-```
 
-PowerShell:
-
-```powershell
+# Windows PowerShell
 $env:PORT=8080; node server.js
 ```
 
-On first run, `/setup` opens:
+### First Run Setup
 
-1. Come up with a **secret admin address** or click "generate".
-2. Come up with a **password** (at least 8 characters) or click "generate".
-3. Save the **recovery code** — it is shown only once.
-4. Write down a link like `/admin/<address>` — it is not published anywhere.
-   
-<img width="1084" height="803" alt="Снимок экрана 2026-12-07 125145" src="https://github.com/user-attachments/assets/bcccb163-52fd-4e80-951b-bfc2ccad24d3" />
+1. Open `http://localhost:3000` → redirects to `/setup`
+2. Choose a **secret admin address** (or click "generate")
+3. Set a **password** (min 8 chars, or click "generate")
+4. **SAVE THE RECOVERY CODE** — shown only once!
+5. **SAVE THE ADMIN LINK** — looks like `/admin/your-secret-address` (never published)
 
-If the link is lost, the address is in `data/config.json` (the `slug` field). Do not delete `data/config.json` without a backup: losing it means losing access to the admin panel.
+> ⚠️ **Important**: If you lose the admin link, check `data/config.json` for the `slug` field. Never delete `data/config.json` without a backup — you'll lose admin access.
+
+---
 
 ## Admin Panel
 
-All actions are performed via the secret link `/admin/<address>`:
+Visit your secret `/admin/<address>` link to manage everything:
 
-- **Posts** — create, edit, delete.
-- **Post text** — a formatting toolbar above the field:
-  - `B` — bold, `I` — italic, `U` — underline, `S` — strikethrough;
-  - `</>` — code, `↗` — link, `▣` — insert a photo from the gallery.
-- **Post image** — selected from the gallery; there is no separate upload in the post form.
-- **Gallery** — upload and delete photos. The "compress image" checkbox:
-  - on — JPEG up to 1280px;
-  - off — the original is uploaded with its format preserved.
-- **Settings** — site title, footer text, favicon, language, whole-site theme.
-- **Password recovery** — generate a new one-time code.
-- **Change password** — current + new password.
+| Tab | What You Can Do |
+|-----|-----------------|
+| **Posts** | Create, edit, delete posts |
+| **Gallery** | Upload/delete photos (used in posts) |
+| **Settings** | Site name, tagline, footer, favicon, language, site theme |
+| **Password** | Change password, generate new recovery code |
 
-<img width="1055" height="1071" alt="Снимок экрана 2026-12-07 125310" src="https://github.com/user-attachments/assets/19940d8a-021c-4f0e-b0e5-a71222363f82" />
+### Writing Posts
 
+- Use the toolbar above the editor for formatting
+- **Text markup** (buttons insert these automatically):
 
-### Text Markup
-
-| What to do | How to write it |
-|---|---|
+| Style | Markup |
+|-------|--------|
 | Bold | `**text**` |
 | Italic | `*text*` |
 | Underline | `__text__` |
 | Strikethrough | `~~text~~` |
 | Code | `` `text` `` |
 | Link | `[text](https://example.com)` |
-| Photo between text | `![caption](/uploads/file.jpg)` |
+| Photo | `![caption](/uploads/file.jpg)` |
 
-The toolbar buttons insert the markup automatically. An empty line separates paragraphs. Gallery photos are inserted with the `▣` button.
+- Blank line = new paragraph
+- Click `▣` button to insert photos from gallery
+- Each post gets its own theme (colors, font, animation)
+
+---
 
 ## Password Recovery
 
-### If you saved the recovery code
+### If You Have the Recovery Code
+1. Go to your admin link
+2. Click **"forgot password?"**
+3. Enter recovery code + new password
+4. **Save the NEW recovery code** shown after reset
 
-1. Open your `/admin/<address>` link.
-2. Click **"forgot password?"**.
-3. Enter the recovery code and a new password.
-4. After the reset, the server will show a **new recovery code** — save it.
-5. All old sessions are terminated.
-
-The code is one-time: after a successful reset it is replaced. Code guessing is limited: 5 failed attempts from one IP → a 10-minute lockout.
-
-### If the recovery code is lost
-
-On the server, in the blog folder:
-
+### If You Lost the Recovery Code
+Run on the server (in the blog folder):
 ```bash
-node reset-password.js "new-password-at-least-8-characters"
-```
+# With your new password (min 8 chars)
+node reset-password.js "your-new-password"
 
-Or without a password — the script will generate a new password and recovery code:
-
-```bash
+# Or let it generate a random password + recovery code
 node reset-password.js
 ```
+Restart the server after running this. Old sessions will be invalidated.
 
-The script will print the new password (if it generated one), the new recovery code, and ask you to restart the server. After the restart, old sessions stop working.
+---
 
-## Language
+## Deploying to a Server (Linux)
 
-By default the site is in English. Russian is enabled in the admin panel: **Settings → site language**. The value is stored in `data/config.json` (the `lang` field). The entire interface is translated: home page, admin panel, setup, notifications, and dates.
+This guide uses **Ubuntu/Debian** with **systemd** + **Nginx** (or Caddy). For Windows, use Task Scheduler or NSSM instead of systemd.
 
-## Files
-
-| Path | Contents |
-|---|---|
-| `data/config.json` | admin address, password salt and scrypt hash, recovery code, site settings |
-| `data/posts.json` | posts (text + theme + photo path) |
-| `uploads/` | uploaded images and the site favicon (`/uploads/...`) |
-| `reset-password.js` | emergency password reset from the server |
-
-`data/*`, `server.js`, `admin.html`, and `reset-password.js` are not served over HTTP. The admin panel is accessible only via the secret address.
-
-## Deploying to a Server
-
-Below is an example for Linux (Ubuntu/Debian). On Windows the start commands are the same, except that instead of systemd/Nginx use Task Scheduler or NSSM, plus any reverse proxy.
-
-### 1. Prepare the server
+### 1. Install Node.js 18+
 
 ```bash
-# Node.js 18+ (example via NodeSource)
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
 sudo apt install -y nodejs
-node -v
+node -v  # Should show v18+
 ```
 
-Create a separate user for the site (do not run as root):
+### 2. Create a Dedicated User (Security)
 
 ```bash
 sudo useradd --system --create-home --shell /usr/sbin/nologin blog
 ```
 
-### 2. Copy the files
+### 3. Copy Files
 
 ```bash
 sudo mkdir -p /var/www/blog
-sudo rsync -a ./blog/ /var/www/blog/
+sudo rsync -a ./blog/ /var/www/blog/   # Copy your project files here
 sudo chown -R blog:blog /var/www/blog
-```
 
-Write permissions are needed only for `data/` and `uploads/`:
-
-```bash
+# Permissions: only data/ and uploads/ need write access
 sudo chmod 700 /var/www/blog/data
 sudo chmod 755 /var/www/blog/uploads
 sudo chmod 600 /var/www/blog/data/config.json
 ```
 
-Do not make `data/` accessible from the web server. The site should work only through the Node.js proxy.
+> ⚠️ Never expose `data/` directly to the web. All traffic must go through Node.js.
 
-### 3. Run manually and complete the setup
+### 4. Test & Complete Setup
 
 ```bash
 cd /var/www/blog
 sudo -u blog PORT=3000 node server.js
 ```
 
-Open `http://server-IP:3000`, complete `/setup`, and save the link, password, and recovery code. After verifying, stop the process (`Ctrl+C`).
+- Open `http://your-server-ip:3000`
+- Complete `/setup` and **save the admin link, password, and recovery code**
+- Press `Ctrl+C` to stop
 
-### 4. systemd (autostart)
+### 5. Run Automatically with systemd
 
 Create `/etc/systemd/system/blog.service`:
 
 ```ini
 [Unit]
-Description=Blog
+Description=Simple Blog
 After=network.target
 
 [Service]
@@ -201,37 +178,40 @@ ReadWritePaths=/var/www/blog/data /var/www/blog/uploads
 WantedBy=multi-user.target
 ```
 
-Enable and start it:
-
+Enable and start:
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now blog
 sudo systemctl status blog
 ```
 
-Logs:
-
+View logs:
 ```bash
 journalctl -u blog -f
 ```
 
-### 5. Nginx + HTTPS
+### 6. Set Up HTTPS with Nginx
 
-Example `/etc/nginx/sites-available/blog`:
+Install Nginx + Certbot:
+```bash
+sudo apt install -y nginx certbot python3-certbot-nginx
+```
+
+Create `/etc/nginx/sites-available/blog`:
 
 ```nginx
 server {
     listen 80;
-    server_name example.com www.example.com;
+    server_name yourdomain.com www.yourdomain.com;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl http2;
-    server_name example.com www.example.com;
+    server_name yourdomain.com www.yourdomain.com;
 
-    ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/yourdomain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/yourdomain.com/privkey.pem;
 
     client_max_body_size 12m;
 
@@ -246,94 +226,128 @@ server {
 }
 ```
 
-Important: `X-Forwarded-Proto https` enables `Secure` on the session cookie.
+> `X-Forwarded-Proto https` is required for secure cookies to work.
 
+Enable and get certificate:
 ```bash
-sudo ln -s /etc/nginx/sites-available/blog /etc/nginx/sites-enabled/blog
+sudo ln -s /etc/nginx/sites-available/blog /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl reload nginx
-sudo certbot --nginx -d example.com -d www.example.com
+sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
 ```
 
-If you don't have a certificate yet, set up the HTTP proxy first and obtain the certificate via Certbot.
-
-### 6. Caddy (alternative to Nginx)
-
-`/etc/caddy/Caddyfile`:
-
-```caddy
-example.com {
+**Alternative: Caddy** (auto HTTPS)
+```bash
+# /etc/caddy/Caddyfile
+yourdomain.com {
     reverse_proxy 127.0.0.1:3000
-    request_body {
-        max_size 12MB
-    }
+    request_body { max_size 12MB }
 }
 ```
 
-Caddy will obtain the HTTPS certificate itself and pass `X-Forwarded-Proto`.
-
 ### 7. Firewall
 
-Open only 80 and 443. The Node.js port (3000) should listen on localhost or be blocked by the firewall:
-
+Only open ports 80 and 443. Block direct access to port 3000:
 ```bash
 sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
 sudo ufw enable
 ```
 
-If Node.js listens on `0.0.0.0:3000`, close 3000 to the outside and leave access only through the reverse proxy.
+---
 
-### 8. Updating the site
+## Updating the Blog
 
 ```bash
 sudo systemctl stop blog
+
+# Backup data first!
 sudo cp -a /var/www/blog/data /var/backups/blog-data-$(date +%F)
 sudo cp -a /var/www/blog/uploads /var/backups/blog-uploads-$(date +%F)
+
+# Update code (keep data/ and uploads/)
 sudo rsync -a --exclude data --exclude uploads ./blog/ /var/www/blog/
 sudo chown -R blog:blog /var/www/blog
+
 sudo systemctl start blog
 ```
 
-Do not overwrite `data/` and `uploads/` when updating the code.
+---
 
-### 9. Backups
+## Backups
 
-It is enough to save `data/` and `uploads/`:
-
+Only `data/` and `uploads/` need backup:
 ```bash
 sudo tar czf /var/backups/blog-$(date +%F).tar.gz -C /var/www/blog data uploads
 ```
 
-If `data/config.json` is lost, you cannot restore access without a backup: you'll have to go through `/setup` again (posts in `data/posts.json` will be preserved).
+> If `data/config.json` is lost without backup, you must run `/setup` again. Posts in `posts.json` will survive.
 
-## Security
+---
 
-- the password is not stored in plain text: `scrypt` + a unique salt, compared via `timingSafeEqual`;
-- the session is stored in an HttpOnly cookie (`SameSite=Strict`, `Secure` over HTTPS), 24 hours;
-- 5 failed logins from one IP → a 10-minute lockout;
-- the recovery code is stored only as a scrypt hash, one-time, with the same brute-force lockout;
-- CSP, path traversal protection, size limits (photos up to 8 MB, requests up to 12 MB);
-- `data/`, `server.js`, `admin.html`, and `reset-password.js` are not served over HTTP;
-- sessions are kept in memory: after a server restart you need to log in again;
-- there is no default password — it is set during setup.
-
-## Structure
+## File Structure
 
 ```
 blog/
-├── index.html          # post feed
-├── setup.html          # first run
-├── admin.html          # admin panel (only /admin/<slug>)
-├── server.js           # static + API
-├── reset-password.js   # emergency password reset
-├── data/               # config.json, posts.json
-├── uploads/            # photos and site favicon
+├── index.html          # Home page (post feed)
+├── setup.html          # First-run setup page
+├── admin.html          # Admin panel (only at /admin/<secret>)
+├── server.js           # Main server (static + API)
+├── reset-password.js   # Emergency password reset
+├── data/
+│   ├── config.json     # Admin address, password hash, settings
+│   └── posts.json      # All posts (text + theme + image)
+├── uploads/            # Uploaded images + favicon
 ├── css/style.css
 └── js/
-    ├── i18n.js         # English/Russian interface
-    ├── storage.js      # API client, fonts, markup, utilities
-    ├── app.js          # home page, modal, full-screen photo
-    ├── admin.js        # admin panel
-    └── setup.js        # setup
+    ├── i18n.js         # Translations (EN/RU)
+    ├── storage.js      # API client, utilities, markup parser
+    ├── app.js          # Home page logic
+    ├── admin.js        # Admin panel logic
+    └── setup.js        # Setup page logic
 ```
+
+---
+
+## Security Features
+
+- Passwords: **scrypt** + unique salt, constant-time comparison
+- Sessions: HttpOnly cookies, `SameSite=Strict`, `Secure` over HTTPS, 24-hour expiry
+- CSRF protection: Token in cookie + header, rotated per request
+- Brute-force: 5 failed attempts = 10-minute IP lockout
+- Recovery codes: scrypt-hashed, one-time use, same lockout
+- Upload validation: Magic bytes check (PNG/JPEG/WebP/GIF only)
+- Size limits: 8MB per image, 12MB request body, 500 images / 500MB gallery
+- CSP headers, path traversal protection
+- Private files (`data/`, `server.js`, `admin.html`, `reset-password.js`) never served
+- In-memory sessions (logout on server restart)
+- No default password — set during first setup
+
+---
+
+## API (For Developers)
+
+```
+GET  /api/posts?limit=20&offset=0   # Paginated posts
+POST /api/posts                     # Create post (needs CSRF)
+PUT  /api/posts/:id                 # Update post (needs CSRF)
+DELETE /api/posts/:id               # Delete post (needs CSRF)
+GET  /api/rss or /rss.xml           # RSS 2.0 feed
+POST /api/settings                  # Update settings (needs CSRF)
+POST /api/upload                    # Upload image (needs CSRF)
+GET  /api/gallery                   # List gallery images
+DELETE /api/gallery/:file           # Delete image (needs CSRF)
+POST /api/login                     # Login
+POST /api/logout                    # Logout
+POST /api/password                  # Change password (needs CSRF)
+POST /api/recover                   # Password recovery
+POST /api/recovery                  # Generate new recovery code (needs CSRF)
+```
+
+All state-changing endpoints require `X-CSRF-Token` header (issued on login).
+
+---
+
+## License
+
+MIT — free to use, modify, and distribute.

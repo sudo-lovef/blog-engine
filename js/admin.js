@@ -25,7 +25,7 @@ const passwordForm = $('password-form'), oldPassword = $('old-password');
 const newPassword = $('new-password'), newPassword2 = $('new-password2'), passwordMsg = $('password-msg');
 const galleryEl = $('gallery'), galleryEmptyEl = $('gallery-empty');
 const settingsForm = $('settings-form'), settingsLang = $('settings-lang'), settingsMsg = $('settings-msg');
-const settingsName = $('settings-name'), settingsTagline = $('settings-tagline'), settingsFooter = $('settings-footer');
+const settingsName = $('settings-name'), settingsTagline = $('settings-tagline'), settingsFooter = $('settings-footer'), settingsBaseUrl = $('settings-baseurl');
 const iconPreview = $('settings-icon-preview'), iconEmpty = $('settings-icon-empty');
 const iconChoose = $('icon-choose'), iconRemove = $('icon-remove'), iconFile = $('icon-file');
 const siteThemeBg = $('site-theme-bg'), siteThemeText = $('site-theme-text');
@@ -60,6 +60,8 @@ let currentImage = '';
 let currentIcon = '';
 let posts = [];
 let gallery = [];
+let postSearch = '';
+let formDirty = false;
 
 function showAdmin() {
   loginScreen.hidden = true;
@@ -88,7 +90,8 @@ function showLogin() {
 
 async function refresh() {
   try {
-    posts = await BlogAPI.posts();
+    const data = await BlogAPI.posts();
+    posts = data.posts || data || [];
   } catch {
     posts = [];
   }
@@ -198,6 +201,7 @@ function syncSettingsForm() {
   settingsName.value = site.name || '';
   settingsTagline.value = site.tagline || '';
   settingsFooter.value = site.footer || '';
+  settingsBaseUrl.value = site.baseUrl || '';
   currentIcon = site.icon || '';
   renderIcon();
   applySiteTheme(site.theme || DEFAULT_THEME);
@@ -489,6 +493,7 @@ cancelEditBtn.addEventListener('click', resetForm);
 
 function resetForm() {
   editingId = null;
+  formDirty = false;
   postForm.reset();
   setImage('');
   pickerEl.hidden = true;
@@ -512,7 +517,18 @@ function startEdit(id) {
   cancelEditBtn.hidden = false;
   window.scrollTo({ top: 0, behavior: 'smooth' });
   titleInput.focus();
+  formDirty = false;
 }
+
+titleInput.addEventListener('input', () => { formDirty = true; });
+contentInput.addEventListener('input', () => { formDirty = true; });
+
+window.addEventListener('beforeunload', e => {
+  if (formDirty) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
 
 async function handleDelete(id) {
   const post = posts.find(p => p.id === id);
@@ -532,10 +548,13 @@ async function handleDelete(id) {
 /* ---------- Список постов ---------- */
 
 function renderAdminPosts() {
-  postsCountEl.textContent = posts.length;
-  adminEmptyEl.hidden = posts.length > 0;
+  const filtered = posts.filter(p =>
+    p.title.toLowerCase().includes(postSearch.toLowerCase())
+  );
+  postsCountEl.textContent = filtered.length;
+  adminEmptyEl.hidden = filtered.length > 0;
 
-  postsListEl.innerHTML = posts.map(post => `
+  postsListEl.innerHTML = filtered.map(post => `
     <li class="admin-post">
       ${post.image
         ? `<img class="admin-post__thumb" src="${escapeHtml(post.image)}" alt="">`
@@ -557,6 +576,12 @@ postsListEl.addEventListener('click', e => {
   if (!btn) return;
   if (btn.dataset.action === 'edit') startEdit(btn.dataset.id);
   else if (btn.dataset.action === 'delete') handleDelete(btn.dataset.id);
+});
+
+const adminPostSearch = $('admin-post-search');
+adminPostSearch.addEventListener('input', e => {
+  postSearch = e.target.value;
+  renderAdminPosts();
 });
 
 /* ---------- Галерея ---------- */
@@ -633,6 +658,7 @@ settingsForm.addEventListener('submit', async e => {
       name: settingsName.value,
       tagline: settingsTagline.value,
       footer: settingsFooter.value,
+      baseUrl: settingsBaseUrl.value,
       icon: currentIcon,
       theme: readSiteTheme(),
     });
@@ -719,7 +745,7 @@ function showToast(message, isError = false) {
 (async () => {
   await loadLang();
   startTab();
-  loadFonts(Object.keys(FONTS));
+  loadFonts([DEFAULT_THEME.font]);
   renderFonts();
   renderAnims();
   applyTheme(DEFAULT_THEME);

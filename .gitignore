@@ -1,6 +1,17 @@
-# Секреты: хэши паролей и коды восстановления - не публикуем! 
-data/config.json 
- 
-unsloth-tmp/ 
-*.log 
-node_modules/ 
+# Data files (never commit these)
+data/
+uploads/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*

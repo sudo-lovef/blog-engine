@@ -1,11 +1,17 @@
 // Клиент API блога + утилиты отображения.
+let CSRF_TOKEN = '';
+
 async function req(method, url, body) {
+  const headers = body ? { 'Content-Type': 'application/json' } : {};
+  if (method !== 'GET' && CSRF_TOKEN) headers['X-CSRF-Token'] = CSRF_TOKEN;
   const r = await fetch(url, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
+    headers,
     body: body ? JSON.stringify(body) : undefined,
     credentials: 'same-origin',
   });
+  const ct = r.headers.get('X-CSRF-Token');
+  if (ct) CSRF_TOKEN = ct;
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
     const err = new Error(data.error || 'Ошибка сервера');
@@ -16,7 +22,7 @@ async function req(method, url, body) {
 }
 
 const BlogAPI = {
-  posts: () => req('GET', '/api/posts'),
+  posts: (limit = 20, offset = 0) => req('GET', `/api/posts?limit=${limit}&offset=${offset}`),
   create: d => req('POST', '/api/posts', d),
   update: (id, d) => req('PUT', `/api/posts/${id}`, d),
   remove: id => req('DELETE', `/api/posts/${id}`),
